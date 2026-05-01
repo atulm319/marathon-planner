@@ -1,5 +1,5 @@
 import './style.css';
-import { createIcons, Activity, Calendar, Target, Award, ArrowRight, Zap, TrendingUp, MessageSquare, Shield, Clock, Dumbbell, Bike, Utensils, CheckCircle2, ChevronDown, ChevronUp, Leaf, Coffee, Scale } from 'lucide';
+import { createIcons, Activity, Calendar, Target, Award, ArrowRight, Zap, TrendingUp, MessageSquare, Shield, Clock, Dumbbell, Bike, Utensils, CheckCircle2, ChevronDown, ChevronUp, Leaf, Coffee, Scale, AlertCircle } from 'lucide';
 import Chart from 'chart.js/auto';
 import { supabase } from './src/supabase';
 
@@ -8,8 +8,10 @@ let activeTab = 'dashboard';
 let expandedWeek = 1;
 
 async function init() {
+  const app = document.querySelector('#app');
+  app.innerHTML = `<div class="loading-screen"><div class="loader"></div><p>Syncing with Supabase Cloud...</p></div>`;
+
   try {
-    // Try to fetch from Supabase first
     const { data, error } = await supabase
       .from('marathon_stats')
       .select('stats')
@@ -17,23 +19,46 @@ async function init() {
       .limit(1)
       .single();
 
-    if (data && !error) {
+    if (error) {
+      console.warn("Supabase Fetch Error:", error.message);
+      throw error;
+    }
+
+    if (data) {
       currentStats = data.stats;
       console.log("Loaded from Supabase");
+      renderApp();
     } else {
-      // Fallback to local file
-      const response = await fetch('/user_stats.json');
-      currentStats = await response.json();
-      console.log("Loaded from Local JSON");
+      throw new Error("No data found in marathon_stats table");
     }
-    renderApp();
   } catch (err) {
     console.error("Initialization error:", err);
-    // Final fallback
-    const response = await fetch('/user_stats.json');
-    currentStats = await response.json();
-    renderApp();
+    renderErrorState(err.message);
   }
+}
+
+function renderErrorState(errorMsg) {
+  const app = document.querySelector('#app');
+  app.innerHTML = `
+    <div class="error-container">
+      <i data-lucide="alert-circle" style="width: 48px; height: 48px; color: var(--error)"></i>
+      <h1>Connection Issue</h1>
+      <p>The dashboard couldn't connect to your data cloud.</p>
+      <div class="error-box">
+        <code>Error: ${errorMsg}</code>
+      </div>
+      <div style="margin-top: 2rem; font-size: 0.8rem; color: var(--text-muted); text-align: left;">
+        <strong>Quick Fix:</strong>
+        <ul style="margin-top: 0.5rem; line-height: 1.5">
+          <li>1. Ensure <code>npm run sync</code> was successful locally.</li>
+          <li>2. Check <code>VITE_SUPABASE_ANON_KEY</code> in Vercel settings.</li>
+          <li>3. Ensure you have <strong>Redeployed</strong> in Vercel after adding keys.</li>
+        </ul>
+      </div>
+      <button class="btn" style="margin-top: 2rem;" onclick="location.reload()">Retry Connection</button>
+    </div>
+  `;
+  createIcons({ icons: { AlertCircle } });
 }
 
 function renderApp() {
@@ -88,7 +113,7 @@ function renderApp() {
   window.toggleWeek = (week) => { expandedWeek = expandedWeek === week ? null : week; renderApp(); };
 
   createIcons({
-    icons: { Activity, Calendar, Target, Award, ArrowRight, Zap, TrendingUp, MessageSquare, Shield, Clock, Dumbbell, Bike, Utensils, CheckCircle2, ChevronDown, ChevronUp, Leaf, Coffee, Scale }
+    icons: { Activity, Calendar, Target, Award, ArrowRight, Zap, TrendingUp, MessageSquare, Shield, Clock, Dumbbell, Bike, Utensils, CheckCircle2, ChevronDown, ChevronUp, Leaf, Coffee, Scale, AlertCircle }
   });
   
   if (activeTab === 'dashboard') renderCharts(stats);
@@ -161,8 +186,8 @@ function renderCoachView(stats) {
       <div class="coach-chat panel">
         <h2 class="panel-title"><i data-lucide="message-square"></i> AI Coach Data Analysis</h2>
         <div class="chat-bubbles" id="chat-container">
-          <div class="bubble bot">Atul, you're now connected to **Supabase Cloud**. Your training data is safely synced.</div>
-          <div class="bubble bot">We are ${weightToLose} lbs away from your 3:20 racing weight. Dropping this will improve your pace by approx **45s/mile**.</div>
+          <div class="bubble bot">Atul, your 3:20 roadmap is fully synced.</div>
+          <div class="bubble bot">We are ${weightToLose} lbs away from racing weight. Dropping this will improve your pace by approx **45s/mile**.</div>
         </div>
         <div class="chat-input-area">
           <input type="text" placeholder="Analyze my data..." id="coach-input">
@@ -191,7 +216,7 @@ window.askCoach = () => {
   setTimeout(() => {
     const botB = document.createElement('div');
     botB.className = 'bubble bot';
-    botB.innerText = "Analyzing your historical Zone 3 drift... Success! We need to maintain Zone 2 for 85% of your volume to reach the 3:20 target.";
+    botB.innerText = "Analyzing your historical Zone 3 drift... Stick to Zone 2 for 85% of your volume.";
     chat.appendChild(botB);
     chat.scrollTop = chat.scrollHeight;
   }, 1000);
