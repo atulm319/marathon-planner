@@ -101,7 +101,7 @@ h1 {
   gap: 2rem;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .main-content {
     grid-template-columns: 1fr;
   }
@@ -177,7 +177,6 @@ h1 {
   opacity: 0.8;
 }
 
-/* Countdown Timer */
 .marathon-countdown {
   display: flex;
   justify-content: space-between;
@@ -188,6 +187,14 @@ h1 {
   border-radius: 1rem;
   margin-bottom: 2rem;
   backdrop-filter: blur(12px);
+}
+
+@media (max-width: 600px) {
+  .marathon-countdown {
+    flex-direction: column;
+    gap: 1rem;
+    text-align: center;
+  }
 }
 
 .countdown-box {
@@ -603,8 +610,35 @@ h1 {
   margin-bottom: 0.25rem;
 }
 
-.pr-date {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  font-weight: 600;
+.nav-links {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  .top-nav {
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .nav-links {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+  }
+  .nav-btn {
+    white-space: nowrap;
+    font-size: 0.8rem;
+  }
+  .stat-card {
+    padding: 1.25rem;
+  }
+  .stat-value {
+    font-size: 1.5rem;
+  }
+}
+
+/* Hall of Fame Grid Fix */
+.panel.highlight-panel > div[style*="grid-template-columns: repeat(4, 1fr)"] {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
 }
